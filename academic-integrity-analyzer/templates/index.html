@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <meta name="description" content="Scholar Scan — AI-powered academic integrity engine. Detect plagiarism, stitched authorship, and citation fraud in research papers instantly.">
+  <meta property="og:title" content="Scholar Scan">
+  <meta property="og:description" content="Upload any research paper and instantly find out if it's original — or stitched together from other work.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#0b0806">
+  <!-- Inline SVG favicon — no file needed -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='13' cy='13' r='9' fill='none' stroke='%23c8e64a' stroke-width='3'/%3E%3Cline x1='19' y1='19' x2='28' y2='28' stroke='%23c8e64a' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+  <title>Scholar Scan — Academic Integrity Engine</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+</head>
+<body>
+<!-- Scroll Scan Line -->
+<div class="scroll-line" id="scroll-line"></div>
+
+<!-- Pencil Texture Filter -->
+<svg style="display:none;">
+  <filter id="pencil-texture" x="-20%" y="-20%" width="140%" height="140%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.6" numOctaves="4" result="noise" />
+    <feDisplacementMap in="SourceGraphic" in2="noise" scale="3" xChannelSelector="R" yChannelSelector="G" />
+  </filter>
+</svg>
+<!-- LOADER -->
+<div class="loader" id="loader">
+  <div class="loader__brand">SCHOLAR SCAN</div>
+  <div class="loader__line"><div class="loader__line-fill"></div></div>
+  <div class="loader__sub">Research Integrity Engine</div>
+</div>
+
+<!-- NAV -->
+<nav class="nav" id="nav" style="display:none">
+  <a href="#" class="nav__logo" id="nav-logo"><span class="nav__dot"></span>Scholar Scan</a>
+  <div class="nav__r">
+    <a href="#" class="nav__link" id="nav-home-link">Home</a>
+    <a href="#" class="nav__link" id="nav-about-link">About</a>
+    <button class="nav__user" id="nav-user" style="display:none"></button>
+  </div>
+</nav>
+
+<!-- LOGIN -->
+<div class="view login" id="view-login">
+  <div class="login__bg"></div>
+  <div class="login__overlay"></div>
+  <div class="login__content">
+    <h1 class="login__title">SCHOLAR<br>SCAN</h1>
+    <p class="login__sub">Upload any research paper and instantly find out if it's original — or stitched together from other work.</p>
+
+    <!-- Name Entry Form -->
+    <form class="login__form" id="login-form" autocomplete="off">
+      <div class="login__input-wrap">
+        <input type="text" id="login-name-input" class="login__name-input" placeholder="Your name" maxlength="60" required autocomplete="off" spellcheck="false">
+        <button type="submit" class="login__enter-btn" id="login-enter-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="18" height="18"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+    </form>
+
+    <!-- Divider -->
+    <div class="login__divider"><span>or</span></div>
+
+    <!-- Google Sign-In (only shown if GSI loads with a valid client) -->
+    <div id="login-google" style="display:none"></div>
+    <button class="login__skip" id="skip-login">continue as guest →</button>
+  </div>
+</div>
+
+<!-- HOME -->
+<div class="view home" id="view-home">
+  <div class="hero-board">
+    <div class="hero-board__bg"></div>
+    <div class="tree-shadows"></div>
+    <div class="hero-board__overlay"></div>
+
+    <!-- Realistic Diary (Bottom Right, 1/4 visible, large) -->
+    <div class="real-paper" id="real-paper">
+       <div class="diary-cover"></div>
+       <div class="diary-page left-page">
+          <div class="real-paper__content" id="paper-quote"></div>
+       </div>
+       <div class="diary-page right-page">
+          <div class="real-paper__content" id="diary-drawing" style="display:flex;align-items:center;justify-content:center;"></div>
+       </div>
+       <div class="diary-spine"></div>
+       <div class="diary-close-hint">click to close</div>
+    </div>
+
+    <!-- Realistic rolling pencil (Top Left, half out) -->
+    <div class="real-pencil">
+       <div class="real-pencil__eraser"></div>
+       <div class="real-pencil__metal"></div>
+       <div class="real-pencil__body">
+          <div class="real-pencil__stripe"></div>
+       </div>
+       <div class="real-pencil__wood"></div>
+    </div>
+
+    <!-- Realistic Eraser (Bottom Left) -->
+    <div class="real-eraser" id="real-eraser">
+       <div class="real-eraser__sleeve">
+         <span class="sleeve-text">abziloo</span>
+       </div>
+    </div>
+
+    <!-- Smoker Effect SVG Filter -->
+    <svg width="0" height="0" style="position:absolute; z-index:-1;">
+      <filter id="smoker-filter" x="-50%" y="-50%" width="200%" height="200%">
+        <!-- Thick rolling smoke noise -->
+        <feTurbulence type="fractalNoise" baseFrequency="0.01 0.02" numOctaves="5" result="noise" seed="42">
+          <animate attributeName="baseFrequency" values="0.01 0.02; 0.015 0.04; 0.01 0.02" dur="8s" repeatCount="indefinite"/>
+        </feTurbulence>
+        <!-- Displace the element heavily -->
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="0" xChannelSelector="R" yChannelSelector="G" result="displaced">
+          <!-- Disperse: rapidly explode, then slowly drift -->
+          <animate id="smokeScaleOpen" attributeName="scale" values="0; 600; 1000" keyTimes="0; 0.4; 1" dur="1.5s" begin="indefinite" fill="freeze" calcMode="spline" keySplines="0.25 1 0.5 1; 0.25 1 0.5 1" />
+          <!-- Reform: rapidly suck in, then snap to solid -->
+          <animate id="smokeScaleClose" attributeName="scale" values="1000; 100; 0" keyTimes="0; 0.7; 1" dur="0.8s" begin="indefinite" fill="freeze" calcMode="spline" keySplines="0.5 0 0.8 0; 0.2 1 0.2 1" />
+        </feDisplacementMap>
+        <!-- Blur the displaced element -->
+        <feGaussianBlur in="displaced" stdDeviation="0" result="blurred">
+          <animate id="smokeBlurOpen" attributeName="stdDeviation" values="0; 20; 60" keyTimes="0; 0.4; 1" dur="1.5s" begin="indefinite" fill="freeze" calcMode="spline" keySplines="0.25 1 0.5 1; 0.25 1 0.5 1" />
+          <animate id="smokeBlurClose" attributeName="stdDeviation" values="60; 10; 0" keyTimes="0; 0.7; 1" dur="0.8s" begin="indefinite" fill="freeze" calcMode="spline" keySplines="0.5 0 0.8 0; 0.2 1 0.2 1" />
+        </feGaussianBlur>
+      </filter>
+    </svg>
+
+    <div class="hero-board__content">
+      <div class="hero-board__badge">AI-Powered Forensic Engine</div>
+      <h1 class="hero-board__title">SCHOLAR SCAN</h1>
+      <p class="hero-board__sub">Drop your paper into the magnifying glass below</p>
+
+      <!-- Realistic Magnifying Glass with upload inside -->
+      <div class="magnifier" id="magnifier">
+        <div class="magnifier__glass" id="mag-glass">
+          <div class="magnifier__lens">
+            <div class="magnifier__upload" id="cup-area">
+              <svg class="magnifier__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 12 15 15"/></svg>
+              <p class="magnifier__text">Drop PDF here</p>
+              <input type="file" id="file-input" accept=".pdf">
+            </div>
+          </div>
+          <div class="magnifier__glare"></div>
+          <div class="magnifier__reflection"></div>
+          <!-- Handle moved inside the glass so it stays attached -->
+          <div class="magnifier__handle" aria-hidden="true">
+             <div class="magnifier__handle-metal"></div>
+             <div class="magnifier__handle-wood"></div>
+             <div class="magnifier__handle-end"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="history" id="history-section">
+      <div class="history__title">📋 Your past scans</div>
+      <div class="history__grid" id="history-grid"></div>
+  </div>
+</div>
+
+<!-- ABOUT PAGE -->
+<div class="view about-view" id="view-about">
+    <div class="about-hero">
+        <h1 class="about__title">What is Scholar Scan?</h1>
+        <div class="about__text">
+            <p>Scholar Scan is an advanced academic integrity platform designed to catch the subtle tricks modern plagiarists use, such as stitched authorship and citation manipulation.</p>
+            <br>
+            <p>Instead of just checking for exact text matches, our AI engine reads your research paper and performs deep stylometric analysis. It checks sentence length, vocabulary richness, punctuation habits, and grammar patterns across the document. If different parts of the paper feel like they were written by entirely different people, we flag those sections.</p>
+            <br>
+            <p>We also trace flagged sections back to their original sources using academic databases like ArXiv, ensuring you have the evidence you need to verify authenticity.</p>
+        </div>
+        
+        <div class="features" style="margin-top: 40px; justify-content: center;">
+            <div class="feature"><div class="feature__icon">🔬</div><div class="feature__title">Writing Style Check</div><div class="feature__text">Analyzes linguistic fingerprints to detect multiple authors.</div></div>
+            <div class="feature"><div class="feature__icon">📚</div><div class="feature__title">Citation Forensics</div><div class="feature__text">Finds anomalies in citation patterns.</div></div>
+            <div class="feature"><div class="feature__icon">🔍</div><div class="feature__title">Source Tracing</div><div class="feature__text">Searches ArXiv to find original publications.</div></div>
+        </div>
+    </div>
+</div>
+
+<!-- PROGRESS -->
+<div class="progress" id="progress"><div class="progress__ring"></div><p class="progress__label">Analyzing…</p><p class="progress__step" id="progress-step">Extracting text</p></div>
+
+<!-- RESULTS -->
+<div class="view results" id="view-results"><div class="results__inner">
+  <button class="back-btn" id="back-btn">← Back</button>
+  <div id="verdict-box"></div><div class="stats" id="stats-box"></div>
+  <div class="tabs"><button class="tab-btn active" data-tab="flagged">Flagged Lines</button><button class="tab-btn" data-tab="heatmap">Authorship Map</button><button class="tab-btn" data-tab="charts">Analytics</button><button class="tab-btn" data-tab="sources">Original Authors</button></div>
+  <div class="tab-panel active" id="panel-flagged"></div><div class="tab-panel" id="panel-heatmap"></div>
+  <div class="tab-panel" id="panel-charts"><div class="charts-grid"><div class="chart-card"><div class="chart-card__t">PCA</div><canvas id="pca-chart" class="chart-cv"></canvas></div><div class="chart-card"><div class="chart-card__t">Transitions</div><canvas id="transition-chart" class="chart-cv"></canvas></div></div><div class="charts-grid"><div class="chart-card"><div class="chart-card__t">Radar</div><canvas id="radar-chart" class="chart-cv"></canvas></div><div class="chart-card"><div class="chart-card__t">Citations</div><canvas id="citation-chart" class="chart-cv"></canvas></div></div></div>
+  <div class="tab-panel" id="panel-sources"></div>
+</div></div>
+
+<button class="share-fab" id="share-fab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></button>
+<div class="share-modal" id="share-modal"><div class="share-modal__inner"><button class="share-modal__close" id="share-close">✕</button><div class="share-modal__title">Share</div><div class="share-preview" id="share-preview"><div class="share-preview__left" id="share-left"><canvas id="share-pdf-canvas"></canvas></div><div class="share-preview__right"><div id="share-verdict"></div><div id="share-details"></div></div></div><div class="share-actions"><button class="share-dl" id="share-dl">⬇ Download</button><button class="share-cp" id="share-cp">📋 Copy</button></div></div></div>
+<div class="tip" id="tip"><div class="tip__c" id="tip-c"></div><div class="tip__t" id="tip-t"></div></div>
+
+<script>if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';</script>
+<script src="/static/js/app.js"></script>
+</body>
+</html>
